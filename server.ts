@@ -65,8 +65,8 @@ function getGeminiClient(): GoogleGenAI | null {
   return geminiClient;
 }
 
-// Permitted text models in order of priority based on task type and availability
-const GEMINI_CANDIDATE_MODELS = ['gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
+// Gemini Helium builds games first; the rest are high-demand fallbacks in priority order
+const GEMINI_CANDIDATE_MODELS = ['gemini-helium', 'gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
 
 /**
  * Executes a Gemini prompt with automatic fallback across models when high-demand (503/429) spikes occur.
