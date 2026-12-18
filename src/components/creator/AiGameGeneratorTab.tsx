@@ -319,7 +319,7 @@ export const AiGameGeneratorTab: React.FC<AiGameGeneratorTabProps> = ({
               <h3 className="text-sm sm:text-base font-extrabold text-white tracking-tight flex items-center gap-1.5">
                 <span>Arcade AI Architect</span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-500/30 text-[10px] font-bold text-emerald-300">
-                  Gemini Flash
+                  Gemini Helium
                 </span>
               </h3>
             </div>

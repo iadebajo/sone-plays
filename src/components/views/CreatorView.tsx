@@ -128,7 +128,7 @@ export const CreatorView: React.FC = () => {
               <h2 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
                 <span>Chat with AI to Create Your Game</span>
                 <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                  Gemini 3.8 Flash
+                  Gemini Helium
                 </span>
               </h2>
               <p className="text-xs text-neutral-400">Chat interactively with the AI Architect to brainstorm characters, tune physics, and test custom arcade games</p>
