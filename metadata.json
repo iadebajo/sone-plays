@@ -1,0 +1,6 @@
+{
+  "name": "Sone Plays",
+  "description": "A Google Play Games inspired play-to-earn arcade platform with Google Tasks daily mission synchronization, Google Drive cloud save backups, custom game creation, instant arcade games, cash rewards, and achievements.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

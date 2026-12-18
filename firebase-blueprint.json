@@ -1,0 +1,302 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Public-free gamer profile summary owned by a signed-in Firebase user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "gamerTag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Display gamer tag."
+        },
+        "avatar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Avatar sprite token."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Player rank title."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Player level (>= 1)."
+        },
+        "xp": {
+          "type": "number",
+          "description": "Total experience points (>= 0)."
+        },
+        "cashBalance": {
+          "type": "number",
+          "description": "Current wallet cash balance (>= 0)."
+        },
+        "coinsBalance": {
+          "type": "integer",
+          "description": "Current play coins balance (>= 0)."
+        },
+        "dailyStreak": {
+          "type": "integer",
+          "description": "Current daily streak count (>= 0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "gamerTag",
+        "avatar",
+        "title",
+        "level",
+        "xp",
+        "cashBalance",
+        "coinsBalance",
+        "dailyStreak",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "User Private Info",
+      "description": "Isolated PII document strictly readable and writable by the owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Verified account email address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["ownerId", "email", "createdAt", "updatedAt"]
+    },
+    "SavedAccount": {
+      "title": "Saved Account",
+      "description": "Permanent cloud-backed Sone Plays account slot without passwords or tokens.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "accountId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Stable client account slot identifier."
+        },
+        "gamerTag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Gamer tag for this saved account."
+        },
+        "avatar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Avatar sprite token."
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["local", "google", "guest"],
+          "description": "Account origin type."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Account level (>= 1)."
+        },
+        "xp": {
+          "type": "number",
+          "description": "Account XP (>= 0)."
+        },
+        "cashBalance": {
+          "type": "number",
+          "description": "Saved wallet cash balance (>= 0)."
+        },
+        "coinsBalance": {
+          "type": "integer",
+          "description": "Saved play coins balance (>= 0)."
+        },
+        "gamesPlayed": {
+          "type": "integer",
+          "description": "Total games played count (>= 0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "accountId",
+        "gamerTag",
+        "avatar",
+        "provider",
+        "level",
+        "xp",
+        "cashBalance",
+        "coinsBalance",
+        "gamesPlayed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudSave": {
+      "title": "Cloud Save Snapshot",
+      "description": "Named cloud checkpoint storing native profile and wallet maps for cross-device restore.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Human-readable save label."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Optional short save note."
+        },
+        "gamerTag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Gamer tag at time of save."
+        },
+        "avatar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Avatar sprite token at time of save."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Level at time of save (>= 1)."
+        },
+        "xp": {
+          "type": "number",
+          "description": "XP at time of save (>= 0)."
+        },
+        "cashBalance": {
+          "type": "number",
+          "description": "Cash balance at time of save (>= 0)."
+        },
+        "coinsBalance": {
+          "type": "integer",
+          "description": "Coins balance at time of save (>= 0)."
+        },
+        "dailyStreak": {
+          "type": "integer",
+          "description": "Daily streak at time of save (>= 0)."
+        },
+        "gamesPlayed": {
+          "type": "integer",
+          "description": "Total games played at time of save (>= 0)."
+        },
+        "unlockedAchievements": {
+          "type": "integer",
+          "description": "Unlocked achievements count at time of save (>= 0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "label",
+        "note",
+        "gamerTag",
+        "avatar",
+        "level",
+        "xp",
+        "cashBalance",
+        "coinsBalance",
+        "dailyStreak",
+        "gamesPlayed",
+        "unlockedAchievements",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated root gamer profile summary (no PII)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Owner-isolated private PII document (email stored at docId 'info')."
+    },
+    "/users/{userId}/savedAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/SavedAccount" },
+      "description": "Owner-isolated saved Sone Plays account slots synced across devices."
+    },
+    "/users/{userId}/cloudSaves/{saveId}": {
+      "schema": { "$ref": "#/entities/CloudSave" },
+      "description": "Owner-isolated named cloud checkpoints for instant restore."
+    }
+  }
+}

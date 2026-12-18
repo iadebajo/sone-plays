@@ -1,0 +1,310 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Global Hardened Primitives
+    // ------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function hasValidParentUser(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // ------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.gamerTag is string
+        && data.gamerTag.size() >= 1
+        && data.gamerTag.size() <= 64
+        && data.avatar is string
+        && data.avatar.size() >= 1
+        && data.avatar.size() <= 48
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 80
+        && data.level is int
+        && data.level >= 1
+        && data.level <= 10000
+        && data.xp is number
+        && data.xp >= 0
+        && data.cashBalance is number
+        && data.cashBalance >= 0
+        && data.coinsBalance is int
+        && data.coinsBalance >= 0
+        && data.dailyStreak is int
+        && data.dailyStreak >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data) {
+      return data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedAccount(data) {
+      return data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.accountId is string
+        && data.accountId.size() >= 1
+        && data.accountId.size() <= 128
+        && data.accountId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.gamerTag is string
+        && data.gamerTag.size() >= 1
+        && data.gamerTag.size() <= 64
+        && data.avatar is string
+        && data.avatar.size() >= 1
+        && data.avatar.size() <= 48
+        && data.provider in ['local', 'google', 'guest']
+        && data.level is int
+        && data.level >= 1
+        && data.level <= 10000
+        && data.xp is number
+        && data.xp >= 0
+        && data.cashBalance is number
+        && data.cashBalance >= 0
+        && data.coinsBalance is int
+        && data.coinsBalance >= 0
+        && data.gamesPlayed is int
+        && data.gamesPlayed >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCloudSave(data) {
+      return data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.label is string
+        && data.label.size() >= 1
+        && data.label.size() <= 100
+        && data.note is string
+        && data.note.size() <= 240
+        && data.gamerTag is string
+        && data.gamerTag.size() >= 1
+        && data.gamerTag.size() <= 64
+        && data.avatar is string
+        && data.avatar.size() >= 1
+        && data.avatar.size() <= 48
+        && data.level is int
+        && data.level >= 1
+        && data.level <= 10000
+        && data.xp is number
+        && data.xp >= 0
+        && data.cashBalance is number
+        && data.cashBalance >= 0
+        && data.coinsBalance is int
+        && data.coinsBalance >= 0
+        && data.dailyStreak is int
+        && data.dailyStreak >= 0
+        && data.gamesPlayed is int
+        && data.gamesPlayed >= 0
+        && data.unlockedAchievements is int
+        && data.unlockedAchievements >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // /users/{userId} — Owner-isolated root gamer profile (no PII)
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == userId
+        && incoming().keys().hasAll([
+          'ownerId', 'gamerTag', 'avatar', 'title', 'level', 'xp',
+          'cashBalance', 'coinsBalance', 'dailyStreak', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'gamerTag', 'avatar', 'title', 'level', 'xp',
+          'cashBalance', 'coinsBalance', 'dailyStreak', 'createdAt', 'updatedAt'
+        ])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update gamer profile & progress summary
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'gamerTag', 'avatar', 'title', 'level', 'xp',
+            'cashBalance', 'coinsBalance', 'dailyStreak', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // ----------------------------------------------------------------
+      // /users/{userId}/private/{docId} — Isolated PII (email)
+      // ----------------------------------------------------------------
+      match /private/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId) && hasValidParentUser(userId);
+        allow list: if false;
+
+        allow create: if isOwner(userId)
+          && isValidId(docId)
+          && docId == 'info'
+          && isValidUserPrivateInfo(incoming())
+          && incoming().ownerId == userId
+          && incoming().keys().hasAll(['ownerId', 'email', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'email', 'createdAt', 'updatedAt'])
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidParentUser(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(docId)
+          && docId == 'info'
+          && isValidUserPrivateInfo(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])
+          && hasValidParentUser(userId);
+
+        allow delete: if isOwner(userId) && isValidId(docId) && hasValidParentUser(userId);
+      }
+
+      // ----------------------------------------------------------------
+      // /users/{userId}/savedAccounts/{accountId} — Saved Account Slots
+      // ----------------------------------------------------------------
+      match /savedAccounts/{accountId} {
+        allow get: if isOwner(userId) && isValidId(accountId) && hasValidParentUser(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(accountId)
+          && isValidSavedAccount(incoming())
+          && incoming().ownerId == userId
+          && incoming().accountId == accountId
+          && incoming().keys().hasAll([
+            'ownerId', 'accountId', 'gamerTag', 'avatar', 'provider',
+            'level', 'xp', 'cashBalance', 'coinsBalance', 'gamesPlayed',
+            'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'accountId', 'gamerTag', 'avatar', 'provider',
+            'level', 'xp', 'cashBalance', 'coinsBalance', 'gamesPlayed',
+            'createdAt', 'updatedAt'
+          ])
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidParentUser(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(accountId)
+          && isValidSavedAccount(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().accountId == existing().accountId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'gamerTag', 'avatar', 'provider', 'level', 'xp',
+            'cashBalance', 'coinsBalance', 'gamesPlayed', 'updatedAt'
+          ])
+          && hasValidParentUser(userId);
+
+        allow delete: if isOwner(userId) && isValidId(accountId) && hasValidParentUser(userId);
+      }
+
+      // ----------------------------------------------------------------
+      // /users/{userId}/cloudSaves/{saveId} — Named Cloud Checkpoints
+      // ----------------------------------------------------------------
+      match /cloudSaves/{saveId} {
+        allow get: if isOwner(userId) && isValidId(saveId) && hasValidParentUser(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(saveId)
+          && isValidCloudSave(incoming())
+          && incoming().ownerId == userId
+          && incoming().keys().hasAll([
+            'ownerId', 'label', 'note', 'gamerTag', 'avatar',
+            'level', 'xp', 'cashBalance', 'coinsBalance', 'dailyStreak',
+            'gamesPlayed', 'unlockedAchievements', 'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'label', 'note', 'gamerTag', 'avatar',
+            'level', 'xp', 'cashBalance', 'coinsBalance', 'dailyStreak',
+            'gamesPlayed', 'unlockedAchievements', 'createdAt', 'updatedAt'
+          ])
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidParentUser(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(saveId)
+          && isValidCloudSave(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'label', 'note', 'updatedAt'
+          ])
+          && hasValidParentUser(userId);
+
+        allow delete: if isOwner(userId) && isValidId(saveId) && hasValidParentUser(userId);
+      }
+    }
+  }
+}
